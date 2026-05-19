@@ -18,7 +18,7 @@ async def seed():
     posts = await Post.all()
     likes = []
     liked_pairs = set()
-    for _ in range(5000):
+    for _ in range(1000):
         user = random.choice(users)
         post = random.choice(posts)
         if (user.id, post.id) not in liked_pairs:

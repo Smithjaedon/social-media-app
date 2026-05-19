@@ -2,6 +2,10 @@ import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.types import Message
+from tortoise.contrib.pydantic import pydantic_model_creator
+
+from app.models import Message, Room
 
 
 class UserCreate(BaseModel):
@@ -98,3 +102,27 @@ class BioRead(BaseModel):
 
 class BioUpdate(BaseModel):
     bio: str | None = None
+
+
+class RoomRead(BaseModel):
+    id: uuid.UUID
+    name: str | None = None
+    created_at: datetime
+    members: list[UserRead]
+    model_config = ConfigDict(from_attributes=True)
+
+
+class MessageRead(BaseModel):
+    id: uuid.UUID
+    content: str
+    sender: UserRead
+    room: RoomRead
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class MessageCreate(BaseModel):
+    content: str
+    sender: UserRead
+    room_id: uuid.UUID
+    model_config = ConfigDict(from_attributes=True)

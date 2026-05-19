@@ -12,6 +12,7 @@ class User(Model):
     email = fields.CharField(max_length=255)
     hashed_password = fields.CharField(max_length=255)
     disabled = fields.BooleanField(default=False)
+    rooms: fields.ReverseRelation["Room"]
 
     posts: fields.ReverseRelation["Post"]
 
@@ -83,3 +84,33 @@ class Follow(Model):
     class Meta:
         table = "follow"
         unique_together = ("follower", "following")
+
+
+# websocket
+#
+class Room(Model):
+    id = fields.UUIDField(pk=True, default=uuid.uuid4)
+    name = fields.CharField(max_length=100, unique=True, null=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
+    messages: fields.ReverseRelation["Message"]
+    members: fields.ManyToManyRelation[User] = fields.ManyToManyField(
+        "models.User", related_name="rooms"
+    )
+
+    class Meta:
+        table = "rooms"
+
+
+class Message(Model):
+    id = fields.UUIDField(pk=True, default=uuid.uuid4)
+    content = fields.TextField()
+    timestamp = fields.DatetimeField(auto_now_add=True)
+    sender: fields.ForeignKeyRelation[User] = fields.ForeignKeyField(
+        "models.User", related_name="sent_messages"
+    )
+    room: fields.ForeignKeyRelation[Room] = fields.ForeignKeyField(
+        "models.Room", related_name="messages"
+    )
+
+    class Meta:
+        table = "messages"

@@ -5,7 +5,8 @@ from tortoise.contrib.fastapi import register_tortoise
 
 from app.auth import router as auth
 from app.database import TORTOISE_ORM
-from app.routers import bio, comments, follows, posts, users
+from app.routers import bio, comments, follows, messages, posts, rooms, users
+from app.ws.connections import router as ws
 
 app = FastAPI()
 
@@ -32,5 +33,8 @@ app.include_router(users.router)
 app.include_router(posts.router)
 app.include_router(follows.router)
 app.include_router(comments.router)
+app.include_router(messages.router)
+app.include_router(ws)
+app.include_router(rooms.router)
 
 add_pagination(app)

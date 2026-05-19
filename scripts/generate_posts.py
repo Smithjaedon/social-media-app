@@ -20,7 +20,7 @@ async def seed():
 
     users = await User.all()
     posts = []
-    for _ in range(1000):
+    for _ in range(100):
         post = await Post.create(
             id=uuid.uuid4(),
             title=fake.sentence(nb_words=6),

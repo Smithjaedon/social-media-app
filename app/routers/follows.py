@@ -1,4 +1,5 @@
 import uuid
+from contextvars import Token
 
 from fastapi import APIRouter, HTTPException
 from fastapi_pagination import Page, paginate
@@ -57,3 +58,21 @@ async def get_following(token: TokenDep):
         post.has_liked = await Like.filter(user_id=token.id, post_id=post.id).exists()
         result.append(post)
     return paginate(result)
+
+
+@router.get("/follow/mutuals", response_model=list[FollowRead])
+async def get_mutual(token: TokenDep):
+    following_ids = set(
+        await Follow.filter(follower_id=token.id).values_list("following_id", flat=True)
+    )
+    follower_ids = set(
+        await Follow.filter(following_id=token.id).values_list("follower_id", flat=True)
+    )
+
+    mutual_ids = following_ids & follower_ids
+
+    follows = await Follow.filter(
+        follower_id=token.id, following_id__in=mutual_ids
+    ).prefetch_related("follower", "following")
+
+    return follows

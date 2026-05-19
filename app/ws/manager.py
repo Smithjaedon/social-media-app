@@ -1,12 +1,13 @@
-from fastapi import WebSocket, APIRouter
 import uuid
+
+from fastapi import APIRouter, WebSocket
 
 router = APIRouter()
 
 
 class ConnectionManager:
     def __init__(self):
-        self.active_connections: dict[list[WebSocket]] = {}
+        self.active_connections: dict[uuid.UUID, list[WebSocket]] = {}
 
     async def connect(self, websocket: WebSocket, room_id: uuid.UUID):
         await websocket.accept()
@@ -15,7 +16,10 @@ class ConnectionManager:
         self.active_connections[room_id].append(websocket)
 
     def disconnect(self, websocket: WebSocket, room_id: uuid.UUID):
-        self.active_connections[room_id].remove(websocket)
+        if room_id in self.active_connections:
+            self.active_connections[room_id].remove(websocket)
+            if not self.active_connections[room_id]:
+                del self.active_connections[room_id]
 
     async def send_personal_message(self, message: str, websocket: WebSocket):
         await websocket.send_text(message)
