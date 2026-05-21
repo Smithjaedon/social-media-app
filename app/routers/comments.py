@@ -1,10 +1,8 @@
 import uuid
 
 from fastapi import APIRouter, HTTPException
-from tortoise.expressions import F, Q, Subquery
 from tortoise.functions import Count
 
-from app import auth
 from app.auth import TokenDep
 from app.models import Comment, Like
 from app.schemas import AuthorRead, CommentCreate, CommentRead
