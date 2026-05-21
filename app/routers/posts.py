@@ -2,7 +2,6 @@ import uuid
 
 from fastapi import APIRouter, HTTPException
 from fastapi_pagination import Page, paginate
-from tortoise.expressions import Q, Subquery
 from tortoise.functions import Count
 
 from app.auth import TokenDep
@@ -23,6 +22,15 @@ async def get_posts(token: TokenDep):
         )
     )
     return list(posts)
+
+
+@router.get("/post/{id}/is_liked")
+async def is_post_liked(id: uuid.UUID, token: TokenDep):
+    post = await Post.get_or_none(id=id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    like = await Like.get_or_none(user_id=token.id, post_id=id)
+    return {"liked": bool(like)}
 
 
 @router.get("/posts/by-username", response_model=Page[PostsRead])
@@ -85,6 +93,7 @@ async def like_post(post_id: uuid.UUID, token: TokenDep):
     post = await Post.get_or_none(id=post_id)
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
+    await post.fetch_related("author")
 
     existing = await Like.get_or_none(user_id=token.id, post_id=post_id)
     if existing:
@@ -93,6 +102,7 @@ async def like_post(post_id: uuid.UUID, token: TokenDep):
     await Like.create(user_id=token.id, post_id=post_id)
 
     like_count = await Like.filter(post_id=post_id).count()
+
     return {"message": "liked", "like_count": like_count}
 
 

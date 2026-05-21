@@ -1,5 +1,6 @@
 import uuid
 
+from fastapi_pagination import default
 from tortoise import fields
 from tortoise.models import Model
 
@@ -48,7 +49,6 @@ class Comment(Model):
     author: fields.ForeignKeyRelation[User] = fields.ForeignKeyField(
         "models.User", related_name="comments"
     )
-    replies: fields.ReverseRelation["Reply"]
     likes: fields.ReverseRelation["Like"]
 
     class Meta:
@@ -92,6 +92,7 @@ class Room(Model):
     id = fields.UUIDField(pk=True, default=uuid.uuid4)
     name = fields.CharField(max_length=100, unique=True, null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
+    is_group = fields.BooleanField(default=False)
     messages: fields.ReverseRelation["Message"]
     members: fields.ManyToManyRelation[User] = fields.ManyToManyField(
         "models.User", related_name="rooms"
@@ -114,3 +115,17 @@ class Message(Model):
 
     class Meta:
         table = "messages"
+
+
+class Notification(Model):
+    id = fields.UUIDField(default=uuid.uuid4, pk=True)
+    recipient: fields.ForeignKeyRelation[User] = fields.ForeignKeyField(
+        "models.User", related_name="notifications"
+    )
+    notification_type = fields.CharField(max_length=50)
+    content = fields.CharField(max_length=255)
+    is_read = fields.BooleanField(default=False)
+    created_at = fields.DatetimeField(auto_now_add=True)
+
+    class Meta:
+        table = "notifications"

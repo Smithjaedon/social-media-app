@@ -1,5 +1,4 @@
 import uuid
-from contextvars import Token
 
 from fastapi import APIRouter, HTTPException
 from fastapi_pagination import Page, paginate
@@ -7,7 +6,7 @@ from tortoise.functions import Count
 
 from app.auth import TokenDep
 from app.models import Follow, Like, Post, User
-from app.schemas import FollowRead, PostDetailRead, PostsRead
+from app.schemas import FollowRead, PostDetailRead
 
 router = APIRouter()
 

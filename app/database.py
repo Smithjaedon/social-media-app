@@ -21,12 +21,3 @@ TORTOISE_ORM = {
         }
     },
 }
-
-
-async def create_db_and_tables():
-    await Tortoise.init(config=TORTOISE_ORM)
-    await Tortoise.generate_schemas()
-
-
-async def close_db():
-    await Tortoise.close_connections()

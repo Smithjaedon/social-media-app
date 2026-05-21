@@ -3,7 +3,6 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.types import Message
-from tortoise.contrib.pydantic import pydantic_model_creator
 
 from app.models import Message, Room
 
@@ -109,7 +108,12 @@ class RoomRead(BaseModel):
     name: str | None = None
     created_at: datetime
     members: list[UserRead]
+    is_group: bool | None = None
     model_config = ConfigDict(from_attributes=True)
+
+
+class RoomNameChange(BaseModel):
+    name: str
 
 
 class MessageRead(BaseModel):
@@ -117,7 +121,7 @@ class MessageRead(BaseModel):
     content: str
     sender: UserRead
     room: RoomRead
-    created_at: datetime
+    timestamp: datetime
     model_config = ConfigDict(from_attributes=True)
 
 

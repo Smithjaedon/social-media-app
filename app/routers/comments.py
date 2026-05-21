@@ -29,6 +29,15 @@ async def post_comments(
     return comment
 
 
+@router.get("/comment/{id}/is_liked")
+async def is_comment_liked(id: uuid.UUID, token: TokenDep):
+    comment = await Comment.get_or_none(id=id)
+    if not comment:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    like = await Like.get_or_none(user_id=token.id, comment_id=id)
+    return {"liked": bool(like)}
+
+
 @router.get("/posts/{id}/comments", response_model=list[CommentRead])
 async def get_comments_from_posts(id: uuid.UUID, token: TokenDep):
     comments = (

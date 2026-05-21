@@ -10,7 +10,7 @@ from app.ws.connections import router as ws
 
 app = FastAPI()
 
-origins = ["http://localhost:5173", "http://localhost:5174"]
+origins = ["http://localhost:5173"]
 
 app.add_middleware(
     CORSMiddleware,
