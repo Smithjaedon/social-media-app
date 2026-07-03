@@ -1,14 +1,35 @@
-from fastapi import FastAPI
+import logging
+from contextlib import asynccontextmanager
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_pagination import add_pagination
-from tortoise.contrib.fastapi import register_tortoise
+from fastapi.responses import JSONResponse
+from rich.markup import escape as rich_escape
 
-from app.auth import router as auth
-from app.database import TORTOISE_ORM
-from app.routers import bio, comments, follows, messages, posts, rooms, users
-from app.ws.connections import router as ws
+from app.core.auth import router as auth
+from app.core.database import engine, init_db
+from app.core.exceptions import AuthenticationError, ConflictError
+from app.core.logging_config import setup_logging
+from app.middleware.logging_middleware import logging_middleware
 
-app = FastAPI()
+logger = logging.getLogger(__name__)
+
+setup_logging()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await init_db()
+    yield
+    await engine.dispose()
+
+
+# from app.routers import
+# from app.ws.connections import router as ws
+
+load_dotenv()
+app = FastAPI(lifespan=lifespan)
 
 origins = ["http://localhost:5173"]
 
@@ -20,21 +41,32 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-register_tortoise(
-    app,
-    config=TORTOISE_ORM,
-    generate_schemas=True,
-    add_exception_handlers=True,
-)
+app.middleware("http")(logging_middleware)
+
+
+@app.exception_handler(AuthenticationError)
+async def auth_error_handler(_request: Request, exc: AuthenticationError):
+    logger.warning(
+        "[red]Authentication failed:[/] %s",
+        rich_escape(exc.args[0] if exc.args else "unknown"),
+    )
+    return JSONResponse(
+        status_code=401,
+        content={"detail": exc.args[0] if exc.args else "Authentication failed"},
+    )
+
+
+@app.exception_handler(ConflictError)
+async def conflict_error_handler(_request: Request, exc: ConflictError):
+    logger.warning(
+        "[yellow]Conflict:[/] %s",
+        rich_escape(exc.args[0] if exc.args else "unknown"),
+    )
+    return JSONResponse(
+        status_code=409, content={"detail": exc.args[0] if exc.args else "Conflict"}
+    )
+
 
 app.include_router(auth)
-app.include_router(bio.router)
-app.include_router(users.router)
-app.include_router(posts.router)
-app.include_router(follows.router)
-app.include_router(comments.router)
-app.include_router(messages.router)
-app.include_router(ws)
-app.include_router(rooms.router)
 
-add_pagination(app)
+# --- router marker ---

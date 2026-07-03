@@ -1,110 +1,134 @@
-# Social Media Backend API
+# social-media-app-recode
 
-A fully async social media backend built from scratch — no tutorials, no boilerplate, no hand-holding. Every architectural decision was reasoned through independently, with documentation and source material consulted only to understand the underlying concepts.
+## Prerequisites
 
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Framework | FastAPI |
-| ORM | Tortoise ORM (async) |
-| Database | PostgreSQL |
-| Cache | Redis |
-| Auth Tokens | JWT (access + refresh) |
-| Real-time | WebSockets |
-| Project Scaffolding | Prototyper (custom CLI tool) |
-
-> **Note:** The project was initially started with SQLAlchemy before migrating to Tortoise ORM for full async compatibility.
-
----
-
-## Project Scaffolding — Prototyper
-
-This project was bootstrapped using **Prototyper**, a custom-built CLI tool developed to automate the tedious parts of spinning up a FastAPI project. It handles project structure generation, authentication scaffolding, and other boilerplate that would otherwise slow down project initialization.
-
----
-
-## Features
-
-### Authentication & User Management
-- User registration and login
-- JWT-based authentication with **access tokens** and **refresh tokens**
-- **Cookie-based auth** using HTTP-only cookies for improved security
-- **Token blacklisting** via Redis to invalidate tokens on logout
-- Secure session handling
-
-### Posts
-- Full CRUD operations for posts
-- Like and unlike posts
-- Personalized feed for following activity
-
-### Users & Social Graph
-- Follow and unfollow users
-- User recommendations
-- Profile management
-
-### Comments
-- Create and manage comments on posts
-- Like and unlike comments
-- View comment threads
-
-### Real-Time Chat
-- One-on-one direct messaging
-- Group chat support
-- Real-time delivery via **WebSockets**
-
-### Caching (Redis)
-- Profile page caching to reduce repeated database hits
-- Feed page caching for high-traffic read optimization
-
----
-
-## Architecture Notes
-
-- Fully **async** from the ground up — FastAPI + Tortoise ORM + asyncpg
-- Redis is used for two distinct purposes: **token blacklisting** and **response caching**
-- WebSocket connections are managed per-chat session to support real-time messaging
-- The project intentionally avoids heavy abstractions — logic is kept close to the route handlers for transparency and ease of reasoning
-
----
-
-## What I Learned / How It Was Built
-
-This project was designed without following any course or tutorial. The approach was:
-
-1. Think through the architecture independently
-2. Identify concepts needed to implement each feature
-3. Research those specific concepts through official documentation and targeted searches
-4. Implement from understanding, not from copying
-
-This meant slower progress in some areas, but a much deeper understanding of every layer of the stack.
-
----
-
-## Known Limitations
-
-- Redis caching is implemented on profile and feed endpoints; other routes may benefit from caching in future iterations
-- Some edge cases in the real-time chat may surface under load — the core functionality is stable
-- Background task processing (e.g. for notifications or async jobs) is not yet implemented
-
----
-
-## Running the Project
-
-> Setup instructions coming soon. The project uses PostgreSQL and Redis — both must be running locally or via Docker before starting the server.
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/) — package manager
+- [process-compose](https://f1bonacc1.github.io/process-compose/) — process runner
+- Redis — session/rate-limit storage
 
 ```bash
-# Install dependencies
-pip install -r requirements.txt
+# Install uv (if not installed)
+curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# Run the development server
-uvicorn app.main:app --reload
+# Install process-compose
+brew install process-compose  # macOS
+# or: go install github.com/F1bonacc1/process-compose@latest
+
+# Install Redis
+brew install redis  # macOS; or use the docker-compose below
 ```
 
----
+## Quick start
 
-## Status
+```bash
+# Scaffold the project (from scratch)
+spark create
 
-Core features are complete and functional. The project is actively being refined.
+# Or from inside the project directory, start all services
+spark dev
+```
+
+`spark dev` starts uvicorn (hot-reload) + redis via process-compose.
+
+## Common commands
+
+### Dependencies
+
+```bash
+uv sync                  # Install all dependencies from lockfile
+uv add <package>         # Add a dependency
+uv remove <package>      # Remove a dependency
+uv lock                  # Regenerate lockfile (no sync)
+```
+
+### Server
+
+```bash
+uv run uvicorn app.main:app --reload            # Dev server (manual)
+uv run uvicorn app.main:app --port 8000          # Production-style
+spark dev                                        # Full stack (app + redis)
+```
+
+Use `--host 0.0.0.0` to listen on all interfaces.
+
+### Database migrations (Alembic)
+
+```bash
+# Create a new migration (detect model changes)
+uv run alembic revision --autogenerate -m "description"
+
+# Apply pending migrations
+uv run alembic upgrade head
+
+# Rollback one step
+uv run alembic downgrade -1
+
+# Rollback to a specific revision
+uv run alembic downgrade <revision_id>
+
+# View migration history
+uv run alembic history
+
+# View current revision
+uv run alembic current
+
+# Show pending migrations
+uv run alembic check
+```
+
+**Workflow:**
+
+1. Edit models in `app/models.py`
+2. Run `uv run alembic revision --autogenerate -m "add field"` — generates a migration in `alembic/versions/`
+3. Review the generated migration file
+4. Run `uv run alembic upgrade head` — applies changes
+
+> **Note:** Migrations run against the database configured in `.env`. Set `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DB_NAME` before running.
+
+### Code quality
+
+```bash
+uv run ruff check .       # Lint
+uv run ruff format .      # Format
+uv run ruff check --fix . # Auto-fix
+```
+
+## Environment variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `SECRET_KEY` | *(auto-generated)* | JWT signing key |
+| `DB_USER` | — | Database user |
+| `DB_PASSWORD` | — | Database password |
+| `DB_HOST` | `localhost` | Database host |
+| `DB_PORT` | — | Database port |
+| `DB_NAME` | — | Database name |
+| `REDIS_URL` | `redis://localhost:6379` | Redis connection string |
+| `PORT` | `8000` | Application port |
+
+Copy `.env.example` to `.env` and fill in the values:
+
+```bash
+cp .env.example .env
+```
+
+## Project structure
+
+```
+.
+├── app/
+│   ├── core/           # Database, auth, exceptions, logging
+│   ├── middleware/      # Request logging middleware
+│   ├── models.py       # SQLAlchemy models
+│   ├── schemas.py      # Pydantic request/response schemas
+│   ├── services/       # Business logic (auth, user)
+│   └── main.py         # FastAPI app entry point
+├── alembic/            # Migration environment + versions
+├── tests/
+│   ├── unit/
+│   └── integrations/
+├── .env.example
+├── process-compose.yaml
+└── pyproject.toml
+```
